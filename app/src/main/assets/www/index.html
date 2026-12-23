@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="بصير: مساعد صوتي حي يشبه Gemini Live مع كاميرا وخرائط تفاعلية لمساعدة المكفوفين وضعاف البصر في التوجيه والمشي بأمان.">
+  <meta name="theme-color" content="#0A0D12">
+  <title>بصير | مساعد التوجيه الصوتي والمشي للمكفوفين</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
+</head>
+<body>
+  <a href="#main-controls" class="skip-link visually-hidden">تخطّ إلى أزرار التحكم الصوتية</a>
+
+  <!-- Centralized screen-reader live regions -->
+  <div id="sr-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <div id="sr-assertive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- Full-screen accessible one-tap voice activation overlay -->
+  <div id="welcome-screen" class="welcome-screen">
+    <button id="btn-start-app" type="button" class="welcome-tap-zone" aria-describedby="welcome-hint">
+      <div class="welcome-orb" aria-hidden="true">
+        <span class="orb-ring ring-1"></span>
+        <span class="orb-ring ring-2"></span>
+        <span class="orb-core"></span>
+      </div>
+      <h1 class="welcome-title">بصير</h1>
+      <p class="welcome-subtitle">المس أي مكان في الشاشة للبدء</p>
+      <p id="welcome-hint" class="welcome-detail">
+        سيبدأ المساعد الصوتي بالاستماع إليك وتشغيل الكاميرا والموقع لإرشادك في المشي.
+      </p>
+      <span class="welcome-cta" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        ابدأ التحدث الآن
+      </span>
+      <p class="welcome-safety">
+        تنبيه أمان: بصير أداة مساعدة إضافية ولا يغني عن العصا البيضاء أو حذرك الشخصي عند عبور الطريق.
+      </p>
+    </button>
+  </div>
+
+  <!-- Main application shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-dot"></span>
+        </div>
+        <div>
+          <h1 class="brand-title">بصير</h1>
+          <p id="mode-status" class="mode-status">جاهز للعمل</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-live-toggle" type="button" class="pill-btn" aria-pressed="false" title="تفعيل أو إيقاف وضع Gemini Live المباشر">
+          <span class="status-indicator" aria-hidden="true"></span>
+          <span id="live-toggle-label">الوضع المحلي</span>
+        </button>
+        <button id="btn-open-settings" type="button" class="icon-btn" aria-label="الإعدادات" command="show-modal" commandfor="settings-dialog">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Active Navigation Guidance Banner -->
+      <section id="nav-banner" class="nav-banner" aria-label="إرشادات المشي النشطة" hidden>
+        <div class="nav-arrow-box" aria-hidden="true">
+          <svg id="nav-arrow-icon" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </div>
+        <div class="nav-info">
+          <p id="nav-instruction" class="nav-instruction">جاري حساب المسار…</p>
+          <p id="nav-meta" class="nav-meta"></p>
+        </div>
+        <div class="nav-banner-actions">
+          <button id="btn-sim-step" type="button" class="nav-chip-btn" hidden>خطوة محاكاة</button>
+          <button id="btn-repeat-nav" type="button" class="nav-chip-btn">كرر</button>
+          <button id="btn-stop-nav" type="button" class="nav-chip-btn nav-stop-btn">أوقف</button>
+        </div>
+      </section>
+
+      <!-- Mobile View Switcher (hidden on wide split desktop) -->
+      <nav class="view-switcher" aria-label="تبديل العرض بين الكاميرا والخريطة">
+        <button id="tab-camera" type="button" class="switch-tab is-active" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          الكاميرا
+        </button>
+        <button id="tab-map" type="button" class="switch-tab" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+            <line x1="8" y1="2" x2="8" y2="18"/>
+            <line x1="16" y1="6" x2="16" y2="22"/>
+          </svg>
+          الخريطة
+        </button>
+      </nav>
+
+      <!-- Live Stage: Camera + Map -->
+      <div id="live-stage" class="live-stage" data-mobile-view="camera">
+        <!-- Camera Viewport -->
+        <div class="stage-panel camera-panel">
+          <video id="camera-video" autoplay playsinline muted aria-label="بث الكاميرا الحية"></video>
+          <canvas id="capture-canvas" hidden></canvas>
+
+          <div id="camera-fallback" class="camera-fallback">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <p id="camera-fallback-text">الكاميرا متوقفة حالياً</p>
+            <button id="btn-retry-camera" type="button" class="secondary-btn">تشغيل الكاميرا</button>
+          </div>
+
+          <div class="camera-hud-top">
+            <span id="compass-badge" class="hud-badge">
+              <span aria-hidden="true">🧭</span>
+              <span id="compass-text">الاتجاه: بانتظار البوصلة</span>
+            </span>
+            <div class="hud-controls">
+              <button id="btn-flip-camera" type="button" class="hud-icon-btn" aria-label="تبديل الكاميرا الأمامية والخلفية">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17 1l4 4-4 4"/>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                  <path d="M7 23l-4-4 4-4"/>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                </svg>
+              </button>
+              <button id="btn-torch" type="button" class="hud-icon-btn" aria-label="تشغيل أو إطفاء الفلاش" aria-pressed="false" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact floating Gemini Live Orb overlay -->
+          <div class="voice-stage-overlay">
+            <div id="voice-orb" class="voice-orb state-idle" aria-hidden="true">
+              <span class="orb-wave"></span>
+              <span class="orb-center"></span>
+            </div>
+            <p id="assistant-state-label" class="assistant-state-label">جاهز للاستماع</p>
+          </div>
+        </div>
+
+        <!-- Map Viewport -->
+        <div class="stage-panel map-panel">
+          <div id="map-container" class="map-container" role="region" aria-label="خريطة المشي والموقع الحالي"></div>
+          <div class="map-hud-bottom">
+            <p id="location-label" class="location-label">جاري تحديد موقعك…</p>
+            <button id="btn-recenter" type="button" class="hud-icon-btn" aria-label="تمركز الخريطة على موقعي">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="7"/>
+                <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                <line x1="12" y1="2" x2="12" y2="5"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+                <line x1="2" y1="12" x2="5" y2="12"/>
+                <line x1="19" y1="12" x2="22" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rolling Live Transcript Strip (Accessible high-contrast captions) -->
+      <section class="transcript-panel" aria-label="نص المحادثة المباشر">
+        <p id="user-transcript" class="transcript-line transcript-user" hidden></p>
+        <p id="assistant-transcript" class="transcript-line transcript-assistant">
+          مرحباً بك في بصير. قل مثلاً: "أين أنا؟" أو "ماذا يوجد أمامي؟" أو "خذني إلى أقرب صيدلية".
+        </p>
+      </section>
+
+      <!-- Hidden remote WebRTC audio playback element for Gemini Live 1 -->
+      <audio id="live-audio-output" autoplay></audio>
+    </main>
+
+    <!-- Bottom Thumb-Friendly High-Contrast Controls -->
+    <footer id="main-controls" class="controls-dock">
+      <button id="btn-describe" type="button" class="dock-btn">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>ماذا أمامي؟</span>
+      </button>
+
+      <button id="btn-where" type="button" class="dock-btn">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>أين أنا؟</span>
+      </button>
+
+      <button id="btn-mic" type="button" class="dock-mic-btn" aria-pressed="false" aria-label="التحدث مع بصير أو مقاطعة الصوت">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        <span id="mic-btn-label">تحدث</span>
+      </button>
+
+      <button id="btn-go" type="button" class="dock-btn" command="show-modal" commandfor="destination-dialog">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+        </svg>
+        <span>خذني إلى</span>
+      </button>
+
+      <button id="btn-repeat" type="button" class="dock-btn">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"/>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+        <span>كرر</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Destination Search Modal Dialog (Native <dialog>) -->
+  <dialog id="destination-dialog" class="app-dialog" aria-labelledby="dest-dialog-title" closedby="any">
+    <div class="dialog-header">
+      <h1 id="dest-dialog-title" class="dialog-title">إلى أين تريد الذهاب؟</h1>
+      <button type="button" class="icon-btn" command="close" commandfor="destination-dialog" aria-label="إغلاق نافذة الوجهة">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="destination-form" class="dialog-body">
+      <label for="destination-input" class="field-label">اكتب اسم المكان أو العنوان</label>
+      <p id="destination-hint" class="field-hint">مثال: أقرب صيدلية، المسجد الكبير، محطة الحافلات، مستشفى مصطفى باشا</p>
+      <div class="search-row">
+        <input id="destination-input" type="search" class="text-input" aria-describedby="destination-hint" autocomplete="off" autofocus>
+        <button id="btn-search-submit" type="submit" class="primary-btn">بحث وتوجيه</button>
+      </div>
+    </form>
+
+    <div class="quick-places">
+      <h2 class="section-subtitle">أماكن قريبة بنقرة واحدة</h2>
+      <div class="quick-grid">
+        <button type="button" class="quick-place-btn" data-category="صيدلية">صيدلية</button>
+        <button type="button" class="quick-place-btn" data-category="مسجد">مسجد</button>
+        <button type="button" class="quick-place-btn" data-category="مستشفى">مستشفى</button>
+        <button type="button" class="quick-place-btn" data-category="محطة حافلات">محطة حافلات</button>
+        <button type="button" class="quick-place-btn" data-category="مخبز">مخبز</button>
+        <button type="button" class="quick-place-btn" data-category="متجر">متجر</button>
+      </div>
+    </div>
+
+    <ul id="search-results" class="search-results" aria-label="نتائج البحث"></ul>
+  </dialog>
+
+  <!-- Settings Modal Dialog (Native <dialog>) -->
+  <dialog id="settings-dialog" class="app-dialog" aria-labelledby="settings-dialog-title" closedby="any">
+    <div class="dialog-header">
+      <h1 id="settings-dialog-title" class="dialog-title">إعدادات بصير</h1>
+      <button type="button" class="icon-btn" command="close" commandfor="settings-dialog" aria-label="إغلاق الإعدادات">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="settings-form" class="dialog-body">
+      <div class="setting-block">
+        <h2 class="section-subtitle">Gemini Live 1 (بالجزائرية — صوت زفير / Zephyr)</h2>
+        <p id="server-key-status" class="field-hint">جاري التحقق من الإعدادات…</p>
+        <label for="api-key-input" class="field-label">مفتاح Gemini API (يُحفظ بأمان على جهازك فقط)</label>
+        <span id="api-key-hint" class="field-hint">باش يهدر معاك بصير بالدارجة الجزائرية وبصوت زفير (Zephyr) ويشوف الكاميرا مباشرة عبر gemini-live-1.</span>
+        <input id="api-key-input" type="password" class="text-input" autocomplete="off" aria-describedby="api-key-hint" dir="ltr">
+      </div>
+
+      <div class="setting-block">
+        <label for="speech-rate" class="field-label">سرعة الصوت العربي: <span id="speech-rate-val">1.0</span>x</label>
+        <input id="speech-rate" type="range" min="0.7" max="1.5" step="0.1" value="1.0" class="range-input">
+      </div>
+
+      <div class="setting-block">
+        <label class="checkbox-label">
+          <input id="chk-auto-listen" type="checkbox" checked>
+          <span>إعادة الاستماع التلقائي بعد كل إجابة (وضع المحادثة المستمرة)</span>
+        </label>
+        <label class="checkbox-label">
+          <input id="chk-haptics" type="checkbox" checked>
+          <span>تفعيل الاهتزاز وتنبيهات الاتجاه الصوتية</span>
+        </label>
+        <label class="checkbox-label">
+          <input id="chk-sim-mode" type="checkbox">
+          <span>تفعيل موقع تجريبي (وسط الجزائر العاصمة) للتجربة داخل المنزل دون GPS</span>
+        </label>
+      </div>
+
+      <div class="setting-block shortcuts-box">
+        <h2 class="section-subtitle">اختصارات لوحة المفاتيح</h2>
+        <ul class="shortcuts-list">
+          <li><kbd>Space</kbd> تحدث أو قاطع الصوت</li>
+          <li><kbd>C</kbd> ماذا يوجد أمامي؟ (الكاميرا)</li>
+          <li><kbd>L</kbd> أين أنا الآن؟</li>
+          <li><kbd>G</kbd> البحث عن وجهة وتوجيه</li>
+          <li><kbd>M</kbd> تبديل الكاميرا / الخريطة</li>
+          <li><kbd>R</kbd> تكرار آخر تعليمات</li>
+          <li><kbd>S</kbd> إيقاف التوجيه الحالي</li>
+        </ul>
+      </div>
+
+      <div class="dialog-footer-actions">
+        <button id="btn-save-settings" type="submit" class="primary-btn">حفظ وتطبيق</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/vendor/leaflet.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

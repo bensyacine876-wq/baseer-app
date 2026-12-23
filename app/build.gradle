@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.baseer.navigation'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.baseer.navigation"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ""
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    aaptOptions {
+        noCompress 'mjs', 'js', 'css', 'html', 'svg', 'json'
+    }
+}
+
+dependencies {
+    // Pure Android framework build: zero external runtime bloat for ultra-small, fast APK
+}

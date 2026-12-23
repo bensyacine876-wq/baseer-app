@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Baseer" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/baseer_bg</item>
+        <item name="android:statusBarColor">@color/baseer_bg</item>
+        <item name="android:navigationBarColor">@color/baseer_bg</item>
+        <item name="android:colorAccent">@color/baseer_amber</item>
+    </style>
+</resources>
